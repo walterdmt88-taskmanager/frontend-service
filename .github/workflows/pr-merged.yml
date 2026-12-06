@@ -4,53 +4,55 @@ on:
     branches: [main]
     paths-ignore:
       - 'iac/**'
+      - 'infra/**'
       - '**/Jenkinsfile'
 
+# Caps what the reusable workflows may request. id-token lets jobs exchange a GitHub OIDC token
+# for short-lived AWS credentials (no stored keys).
 permissions:
   contents: read
-  packages: write
+  id-token: write
   security-events: write
 
 jobs:
   build:
-    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-build.yml@v3.2
+    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-build.yml@v4.0.1
     with:
-      project-name: "walterdmt88-taskmanager"
       service-name: "frontend-service"
+      ecr-repository: "taskmanager/frontend-service"
+      aws-role-arn: ${{ vars.AWS_CI_ROLE_ARN }}
+      aws-region: "ap-southeast-1"
       service-port: "3000"
-    secrets:
-      GHCR_PAT: ${{ secrets.GHCR_PAT }}
 
   deploy-dev:
     needs: build
-    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v3
+    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v4.0.1
     with:
       image-tag: ${{ needs.build.outputs.image-tag }}
       environment: dev
-      project-name: "walterdmt88-taskmanager"
       service-name: "frontend-service"
-      # no runtime secrets — VITE_API_BASE_URL is baked in at Docker build time
-    secrets:
-      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      ecr-repository: "taskmanager/frontend-service"
+      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      aws-region: "ap-southeast-1"
 
   deploy-staging:
     needs: [build, deploy-dev]   # gated by dev — same image-tag, no rebuild
-    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v3
+    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v4.0.1
     with:
       image-tag: ${{ needs.build.outputs.image-tag }}
       environment: staging
-      project-name: "walterdmt88-taskmanager"
       service-name: "frontend-service"
-    secrets:
-      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      ecr-repository: "taskmanager/frontend-service"
+      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      aws-region: "ap-southeast-1"
 
   deploy-prod:
     needs: [build, deploy-staging]   # gated by staging — same image-tag, no rebuild
-    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v3
+    uses: walterdmt88-taskmanager/proops2026-cicd-platform/.github/workflows/reusable-deploy.yml@v4.0.1
     with:
       image-tag: ${{ needs.build.outputs.image-tag }}
       environment: prod   # required reviewers on this GitHub Environment pause the run for approval
-      project-name: "walterdmt88-taskmanager"
       service-name: "frontend-service"
-    secrets:
-      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      ecr-repository: "taskmanager/frontend-service"
+      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      aws-region: "ap-southeast-1"

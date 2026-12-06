@@ -17,6 +17,9 @@ RUN npm run build
 # ---- production stage ----
 FROM nginx:alpine AS production
 
+# Patch OS packages (busybox, openssl, libxml2, ...) that the base image ships with known CVEs.
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 

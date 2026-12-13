@@ -1,0 +1,17 @@
+# CI-only stub, applied together with deployment.yaml into the ephemeral kind cluster.
+#
+# nginx.conf has `proxy_pass http://api-gateway:8080/`. A literal hostname there is resolved when
+# nginx loads its config, so without a Service named api-gateway nginx exits at startup with
+# "host not found in upstream" and the rollout never becomes ready. The real api-gateway is
+# deployed by its own pipeline into its own cluster; this stub only makes the NAME resolvable
+# (selector matches no pod, so requests to /api/ would fail — CI only probes /health).
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
